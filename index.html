@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARD: tracks for the pitch</title>
+<meta name="claude:search" content="A blue and white one-page music showcase by ARD. Visitors pick a track from a numbered list and play it in a player bar at the bottom. A minimalist pitch page or listening room for an event.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1026d9;--paper:#fff;--ink:#1026d9;--line:#1026d933;--soft:#1026d90d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#050a2e;--ink:#fff;--line:#ffffff30;--soft:#ffffff12}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#050a2e;--ink:#fff;--line:#ffffff30;--soft:#ffffff12}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:Archivo,"Helvetica Neue",Arial,sans-serif;padding-bottom:150px}
+header{background:var(--blue);color:#fff;padding:28px 24px 36px;min-height:52vh;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.wrap{width:100%;max-width:760px;margin:0 auto}
+h1{font-size:clamp(3rem,15vw,7.5rem);font-weight:900;font-stretch:115%;line-height:.86;letter-spacing:-.04em}
+header p{font-size:1.05rem;max-width:34ch;line-height:1.45}
+main{padding:24px}
+ol{list-style:none;padding:0}
+li{border-bottom:1px solid var(--line)}
+.track{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:2.2rem 1fr auto;gap:12px;align-items:center;padding:22px 8px;cursor:pointer}
+.track:hover,.track[aria-current="true"]{background:var(--soft)}
+.track:focus-visible,#play:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.name{font-size:1.35rem;font-weight:700;letter-spacing:-.01em}
+.state{font-size:.9rem}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--blue);color:#fff;border-top:1px solid #ffffff40;padding:14px 24px calc(14px + env(safe-area-inset-bottom,0px))}
+.bar .wrap{display:grid;grid-template-columns:52px 1fr;gap:6px 16px;align-items:center}
+#play{grid-row:span 2;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#1026d9;font-size:1.1rem;cursor:pointer}
+#now{font-weight:700;display:flex;justify-content:space-between;gap:12px}
+#time{font-weight:400;font-variant-numeric:tabular-nums}
+input{width:100%;accent-color:#fff}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#bubble{background:var(--blue);color:#fff;padding:12px 18px;border-radius:20px 20px 20px 4px;font-weight:500}
+#bubble.pop{animation:pop .35s ease-out}
+#shuffle{font:700 1rem Archivo,sans-serif;color:var(--ink);background:none;border:2px solid currentColor;border-radius:99px;padding:10px 18px;cursor:pointer}
+#shuffle:active,#play:active{transform:scale(.92)}
+.track{transition:padding .2s}
+.track:hover{padding-left:16px}
+.track.on .state{width:22px;height:18px;background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 9px);transform-origin:bottom;animation:eq .6s ease-in-out infinite alternate}
+.playing header h1{animation:beat 1.2s ease-in-out infinite}
+h1{transform-origin:left}
+@keyframes eq{from{transform:scaleY(.3)}}
+@keyframes beat{50%{transform:scale(1.025)}}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap"><p>By Aritra Das</p></div>
+  <div class="wrap"><h1>text me<br>when you<br>reach</h1></div>
+  <div class="wrap"><p>Music says the things we forget to text. Press play.</p><a href="https://www.instagram.com/ard.fx" target="_blank" rel="noopener" style="display:inline-block;margin-top:18px;background:#fff;color:#1026d9;font-weight:700;padding:12px 22px;border-radius:14px;text-decoration:none">@ard.fx</a></div>
+</header>
+<main><div class="wrap tools"><span id="bubble" role="status">did you press play yet?</span><button id="shuffle">Surprise me</button></div><ol class="wrap" id="list"></ol></main>
+<div class="bar"><div class="wrap">
+  <button id="play" aria-label="Play">▶</button>
+  <div id="now"><span id="title">Pick a track</span><span id="time">0:00</span></div>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+</div></div>
+<audio id="audio" preload="metadata"></audio>
+<script>
+const tracks=["3:21","7:38","2:12","1:58","1:33"].map((len,i)=>({title:"Track "+(i+1),len,src:"audio/track"+(i+1)+".mp3"}));
+const $=id=>document.getElementById(id),a=$("audio");
+let cur=-1;
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+tracks.forEach((t,i)=>{
+  const li=document.createElement("li");
+  li.innerHTML='<button class="track"><span>'+(i+1)+'</span><span class="name"></span><span class="state"></span></button>';
+  li.querySelector(".name").textContent=t.title;
+  li.querySelector("button").onclick=()=>pick(i);
+  $("list").append(li);
+});
+function paint(){
+  document.body.classList.toggle("playing",!a.paused);
+  document.querySelectorAll(".track").forEach((b,i)=>{
+    b.setAttribute("aria-current",i===cur);
+    const on=i===cur&&!a.paused;b.classList.toggle("on",on);
+    b.querySelector(".state").textContent=i===cur&&!a.paused?"":tracks[i].len;
+  });
+  $("play").textContent=a.paused?"▶":"❚❚";
+  $("play").setAttribute("aria-label",a.paused?"Play":"Pause");
+}
+function pick(i){
+  const t=tracks[i];
+  if(i===cur&&t.src){a.paused?a.play():a.pause();return}
+  cur=i;a.pause();$("title").textContent=t.title;$("time").textContent="0:00";$("seek").value=0;
+  if(t.src){a.src=t.src;a.play()}else{a.removeAttribute("src");a.load()}
+  paint();
+}
+$("play").onclick=()=>pick(cur<0?0:cur);
+const lines=["ok, this one’s playing","turn it up a little","stay for the whole thing","this one’s a walk home","last stop. text me?"];
+function say(m){const b=$("bubble");b.textContent=m;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+a.onplay=()=>{paint();say(lines[cur])};
+a.onpause=()=>{paint();if(!a.ended)say("paused. you still there?")};
+$("shuffle").onclick=()=>{let i;do{i=Math.floor(Math.random()*tracks.length)}while(i===cur);pick(i)};
+a.ontimeupdate=()=>{$("time").textContent=fmt(a.currentTime);if(a.duration)$("seek").value=a.currentTime/a.duration*1000};
+$("seek").oninput=e=>{if(a.duration)a.currentTime=e.target.value/1000*a.duration};
+a.onended=()=>{if(tracks[cur+1])pick(cur+1);else say("you reached. thanks for listening")};
+paint();
+</script>
+</body>
+</html>
